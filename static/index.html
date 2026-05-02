@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Text-to-SQL Query Helper — Transform natural language into SQL queries with real-time AI pipeline visualization">
+  <title>Text → SQL | Query Helper</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ═══ Header ══════════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header__brand">
+      <div class="header__icon">⚡</div>
+      <div>
+        <div class="header__title">Text → SQL</div>
+        <div class="header__subtitle">LangChain · Ollama · Pipeline Viewer</div>
+      </div>
+    </div>
+    <div class="header__status">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Connecting...</span>
+    </div>
+  </header>
+
+  <!-- ═══ Sidebar ═════════════════════════════════════════════ -->
+  <aside class="sidebar">
+    <!-- Schema -->
+    <div class="sidebar__section">
+      <div class="sidebar__label">Database Schema</div>
+      <div id="schemaPanel">
+        <div class="history-empty">Loading schema...</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="sidebar__section">
+      <div class="sidebar__label">Query History</div>
+      <div id="historyPanel">
+        <div class="history-empty">No queries yet</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══ Main ════════════════════════════════════════════════ -->
+  <main class="main">
+
+    <!-- Query Input -->
+    <div class="query-box">
+      <div class="query-box__label">
+        <span class="caret">▸</span> Natural Language Query
+      </div>
+      <div class="query-box__input-row">
+        <input
+          type="text"
+          class="query-box__input"
+          id="queryInput"
+          placeholder="e.g. Show me the top 5 customers by total spending..."
+          autocomplete="off"
+        >
+        <button class="query-box__btn" id="queryBtn" onclick="submitQuery()">
+          Execute
+        </button>
+      </div>
+    </div>
+
+    <!-- Pipeline / Welcome -->
+    <div id="pipelineContainer">
+      <!-- Welcome State -->
+      <div class="welcome" id="welcomeState">
+        <div class="welcome__icon">⚡</div>
+        <div class="welcome__title">Ask anything about your data</div>
+        <div class="welcome__desc">
+          Type a natural language question and watch the AI pipeline transform it into SQL in real-time.
+          Every step is visible — from schema discovery to query execution.
+        </div>
+        <div class="welcome__examples" id="exampleQueries">
+          <div class="welcome__example" onclick="useExample(this)">
+            Show me the top 5 customers by total spending
+          </div>
+          <div class="welcome__example" onclick="useExample(this)">
+            Which products have never been ordered?
+          </div>
+          <div class="welcome__example" onclick="useExample(this)">
+            Total revenue by product category
+          </div>
+          <div class="welcome__example" onclick="useExample(this)">
+            List all orders from Japan with their items
+          </div>
+          <div class="welcome__example" onclick="useExample(this)">
+            Average order value by country
+          </div>
+        </div>
+      </div>
+
+      <!-- Pipeline Steps (hidden until query) -->
+      <div class="pipeline hidden" id="pipelineSteps">
+
+        <!-- Step 1: Schema Discovery -->
+        <div class="pipeline-step" id="step-schema_discovery">
+          <div class="pipeline-step__header">
+            <div class="step-icon">🔍</div>
+            <span class="step-label">Schema Discovery</span>
+            <span class="step-time" id="time-schema_discovery"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-schema_discovery"></div>
+        </div>
+        <div class="pipeline-connector" id="conn-1"></div>
+
+        <!-- Step 2: Prompt Assembly -->
+        <div class="pipeline-step" id="step-prompt_assembly">
+          <div class="pipeline-step__header">
+            <div class="step-icon">🧠</div>
+            <span class="step-label">Prompt Assembly</span>
+            <span class="step-time" id="time-prompt_assembly"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-prompt_assembly"></div>
+        </div>
+        <div class="pipeline-connector" id="conn-2"></div>
+
+        <!-- Step 3: LLM Thinking -->
+        <div class="pipeline-step" id="step-llm_thinking">
+          <div class="pipeline-step__header">
+            <div class="step-icon">⚡</div>
+            <span class="step-label">LLM Thinking <span style="color:var(--text-muted);font-size:0.65rem">(minimax-m2.5:cloud)</span></span>
+            <span class="step-time" id="time-llm_thinking"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-llm_thinking"></div>
+        </div>
+        <div class="pipeline-connector" id="conn-3"></div>
+
+        <!-- Step 4: SQL Extraction -->
+        <div class="pipeline-step" id="step-sql_extraction">
+          <div class="pipeline-step__header">
+            <div class="step-icon">📝</div>
+            <span class="step-label">SQL Extraction</span>
+            <span class="step-time" id="time-sql_extraction"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-sql_extraction"></div>
+        </div>
+        <div class="pipeline-connector" id="conn-4"></div>
+
+        <!-- Step 5: SQL Execution -->
+        <div class="pipeline-step" id="step-sql_execution">
+          <div class="pipeline-step__header">
+            <div class="step-icon">🚀</div>
+            <span class="step-label">SQL Execution</span>
+            <span class="step-time" id="time-sql_execution"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-sql_execution"></div>
+        </div>
+        <div class="pipeline-connector" id="conn-5"></div>
+
+        <!-- Step 6: Complete -->
+        <div class="pipeline-step" id="step-complete">
+          <div class="pipeline-step__header">
+            <div class="step-icon">✓</div>
+            <span class="step-label">Complete</span>
+            <span class="step-time" id="time-complete"></span>
+          </div>
+          <div class="pipeline-step__body" id="body-complete"></div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
